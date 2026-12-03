@@ -711,10 +711,13 @@ p {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #edf6f1;
-  color: #467a61;
+  background: #176044;
+  color: #fff;
   width: 25px;
   height: 25px;
+}
+.member-voted svg {
+  stroke-width: 3;
 }
 .member-pending {
   color: var(--muted);

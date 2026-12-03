@@ -327,8 +327,9 @@
                       >
                     {:else if member.voted}<span
                         class="member-voted"
+                        role="img"
                         aria-label={`${member.name}: voted`}
-                        ><Icon name="check" size={16} /></span
+                        ><Icon name="check" size={18} /></span
                       >
                     {:else}<span
                         class="member-pending"
