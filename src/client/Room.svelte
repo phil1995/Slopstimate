@@ -323,8 +323,7 @@
                 {@const displayVote =
                   member.vote == null ? null : formatEstimate(member.vote)}
                 <li class="member-row">
-                  <span class="member-name">{member.name}</span>
-                  <div class="member-actions">
+                  <div class="member-status" class:revealed={c.room.revealed}>
                     {#if c.room.revealed}<span
                         class="revealed-vote"
                         aria-label={`${member.name}: ${member.vote === '?' ? 'skipped' : (displayVote ?? 'no estimate')}`}
@@ -343,17 +342,18 @@
                         class="member-pending"
                         aria-label={`${member.name}: not voted`}>—</span
                       >{/if}
-                    {#if c.isAdmin}<button
-                        class="icon-button remove-member-button"
-                        aria-label={`Remove ${member.name} from room`}
-                        disabled={!ready}
-                        onclick={() => {
-                          removingMember = member;
-                          c.error = '';
-                          confirmation = 'remove';
-                        }}><Icon name="close" size={16} /></button
-                      >{/if}
                   </div>
+                  <span class="member-name">{member.name}</span>
+                  {#if c.isAdmin}<button
+                      class="icon-button remove-member-button"
+                      aria-label={`Remove ${member.name} from room`}
+                      disabled={!ready}
+                      onclick={() => {
+                        removingMember = member;
+                        c.error = '';
+                        confirmation = 'remove';
+                      }}><Icon name="close" size={16} /></button
+                    >{/if}
                 </li>
               {:else}<li class="empty-roster">No participants yet.</li>{/each}
             </ul>

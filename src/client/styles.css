@@ -686,8 +686,7 @@ p {
 .member-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  gap: 8px;
   min-height: 61px;
   padding: 9px 0;
   border-bottom: 1px solid #f0eff5;
@@ -696,16 +695,20 @@ p {
   border-bottom: 0;
 }
 .member-name {
+  flex: 1;
   font-size: 14px;
   font-weight: 500;
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.member-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
+.member-status {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  min-width: 0;
+}
+.member-status.revealed {
+  flex-basis: 48px;
 }
 .member-voted {
   display: grid;
@@ -728,7 +731,7 @@ p {
   display: grid;
   place-items: center;
   min-width: 40px;
-  max-width: 150px;
+  max-width: 100%;
   overflow-wrap: anywhere;
   background: var(--purple-light);
   color: var(--purple);
@@ -738,6 +741,7 @@ p {
   font-weight: 650;
 }
 .remove-member-button {
+  flex-shrink: 0;
   width: 36px;
   height: 36px;
   color: #9b5551;
@@ -1016,9 +1020,6 @@ dialog .danger-zone p {
   .remove-member-button {
     height: 44px;
     width: 44px;
-  }
-  .member-actions {
-    gap: 5px;
   }
   input,
   textarea {
