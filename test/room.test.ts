@@ -27,6 +27,7 @@ describe('durable room lifecycle', () => {
       '1',
       '2',
       '3',
+      '5',
       '8',
       '13',
       '?',

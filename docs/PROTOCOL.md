@@ -19,7 +19,7 @@ All API responses use JSON and `Cache-Control: no-store`. API URLs reject query 
 
 Secrets and room IDs are lowercase hexadecimal: 64 characters for bearer secrets, 32 for room IDs. Errors are `{error: string}` with 400/401/403/404/409/413/414/415/426/429 as appropriate. Unknown and deleted rooms return 404; visiting them never creates state.
 
-Joining requires a trimmed, nonempty name of 1–40 characters. Names need not be unique; members are identified by their secret-backed IDs. New rooms use `0, 0.5, 1, 2, 3, 8, 13, ?`; `?` means skipping and stays private until reveal, just like estimates. It counts as a completed response.
+Joining requires a trimmed, nonempty name of 1–40 characters. Names need not be unique; members are identified by their secret-backed IDs. New rooms use `0, 0.5, 1, 2, 3, 5, 8, 13, ?`; `?` means skipping and stays private until reveal, just like estimates. It counts as a completed response.
 
 Admin member removal is by stable member ID, never name. It removes that member’s current vote without resetting the round, revokes all their sockets after durable commit, and broadcasts the updated snapshot. Repeating a removal for an already-removed ID is a no-op. The person may join again with a new identity.
 

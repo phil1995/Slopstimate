@@ -9,7 +9,7 @@ function snapshot(
   return {
     id: 'room',
     title: 'Planning Poker',
-    deck: ['0', '0.5', '1', '2', '3', '8', '13', '?'],
+    deck: ['0', '0.5', '1', '2', '3', '5', '8', '13', '?'],
     round: 1,
     version: 1,
     revealed,
