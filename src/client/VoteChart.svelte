@@ -8,13 +8,16 @@
     votes: { vote: string; count: number; label: string }[];
   } = $props();
 
+  const estimateVotes = $derived(votes.filter(({ vote }) => vote !== '?'));
   const counts = $derived(
-    new Map(votes.map((vote) => [vote.vote, vote.count])),
+    new Map(estimateVotes.map((vote) => [vote.vote, vote.count])),
   );
   const choices = $derived(
-    [...new Set([...deck, ...counts.keys()])].map((vote) => ({
+    [
+      ...new Set([...deck.filter((vote) => vote !== '?'), ...counts.keys()]),
+    ].map((vote) => ({
       vote,
-      label: vote === '?' ? 'Skip' : formatEstimate(vote),
+      label: formatEstimate(vote),
       count: counts.get(vote) ?? 0,
     })),
   );
@@ -34,11 +37,11 @@
   );
 </script>
 
-{#if votes.length}
+{#if estimateVotes.length}
   <div
     class="vote-chart"
     role="img"
-    aria-label={`Votes by ${xLabel.toLowerCase()}. ${votes.map((vote) => vote.label).join('; ')}.`}
+    aria-label={`Votes by ${xLabel.toLowerCase()}. ${estimateVotes.map((vote) => vote.label).join('; ')}.`}
   >
     <div class="vote-chart-y-label" aria-hidden="true">Votes</div>
     <div class="vote-chart-grid" aria-hidden="true">
@@ -85,5 +88,7 @@
     <div class="vote-chart-x-label" aria-hidden="true">{xLabel}</div>
   </div>
 {:else}
-  <p class="empty-summary">No votes yet.</p>
+  <p class="empty-summary">
+    {votes.length ? 'No estimates to chart.' : 'No votes yet.'}
+  </p>
 {/if}
