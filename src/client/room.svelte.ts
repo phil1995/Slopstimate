@@ -275,16 +275,15 @@ export class RoomController {
     });
     return result ?? false;
   }
-  async reset() {
+  async reset(round: number): Promise<boolean> {
     if (
       !this.room ||
       (!this.memberId && !this.isAdmin) ||
       this.connection !== 'connected'
     )
-      return;
-    const round = this.room.round;
+      return false;
     const saved = readIdentity(this.id);
-    await this.action(async () => {
+    const result = await this.action(async () => {
       this.apply(
         await api<RoomSnapshot>(
           `${this.path}/reset`,
@@ -292,7 +291,9 @@ export class RoomController {
           this.isAdmin ? saved.adminToken : saved.memberToken,
         ),
       );
+      return true;
     });
+    return result ?? false;
   }
   async saveSettings(settings: {
     title: string;

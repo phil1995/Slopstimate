@@ -22,7 +22,10 @@
   let title = $state('');
   let choices = $state('');
   let settingsError = $state('');
-  let confirmation = $state<'delete' | 'leave' | 'remove' | null>(null);
+  let confirmation = $state<'delete' | 'leave' | 'remove' | 'reset' | null>(
+    null,
+  );
+  let resetRound = 0;
   let removingMember = $state<PublicMember | null>(null);
   let copyTimer: ReturnType<typeof setTimeout>;
   const members = $derived(c.room?.members ?? []);
@@ -81,7 +84,9 @@
         ? await c.delete()
         : confirmation === 'remove' && removingMember
           ? await c.removeMember(removingMember.id)
-          : await c.leave();
+          : confirmation === 'reset'
+            ? await c.reset(resetRound)
+            : await c.leave();
     if (success) confirmation = null;
   }
 </script>
@@ -268,8 +273,11 @@
                   {#if c.isAdmin || c.memberId}<button
                       class="button secondary"
                       disabled={!ready}
-                      onclick={() => c.reset()}
-                      ><Icon name="reset" size={18} />Reset estimation</button
+                      onclick={() => {
+                        c.error = '';
+                        resetRound = c.room!.round;
+                        confirmation = 'reset';
+                      }}><Icon name="reset" size={18} />Reset estimation</button
                     >{/if}
                 </div>
               </div>{/if}
@@ -481,7 +489,9 @@
     ? 'Delete this room?'
     : confirmation === 'remove'
       ? `Remove ${removingMember?.name ?? 'member'}?`
-      : 'Leave the room?'}
+      : confirmation === 'reset'
+        ? 'Reset estimation?'
+        : 'Leave the room?'}
   onClose={() => {
     if (!c.busy) confirmation = null;
   }}
@@ -490,7 +500,9 @@
       ? 'This permanently deletes the room, its members, and its current votes. The shared link will stop working. This cannot be undone.'
       : confirmation === 'remove'
         ? `${removingMember?.name ?? 'This member'} will be removed from the room, including their current vote. All their connected tabs will be disconnected. They can join again with a name using the room link.`
-        : 'Your membership and current vote will be removed, and this device will forget your participant identity. You can join again with a new name.'}
+        : confirmation === 'reset'
+          ? 'This clears all current votes and starts a new estimation for everyone in the room.'
+          : 'Your membership and current vote will be removed, and this device will forget your participant identity. You can join again with a new name.'}
   </p>
   {#if confirmation === 'leave' && c.isAdmin}<p class="input-help">
       You’ll keep admin access in this browser and can still facilitate.
@@ -503,7 +515,7 @@
     ><button
       class="button"
       class:danger={confirmation === 'delete' || confirmation === 'remove'}
-      class:primary={confirmation === 'leave'}
+      class:primary={confirmation === 'leave' || confirmation === 'reset'}
       disabled={!ready}
       onclick={confirm}
       >{c.busy
@@ -512,7 +524,9 @@
           ? 'Delete permanently'
           : confirmation === 'remove'
             ? 'Remove member'
-            : 'Leave and forget me'}</button
+            : confirmation === 'reset'
+              ? 'Reset estimation'
+              : 'Leave and forget me'}</button
     >
   </div></Modal
 >
