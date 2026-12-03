@@ -271,6 +271,37 @@ export class RoomObject extends DurableObject<Env> {
           }
           return json(this.snapshot(state));
         }
+        if (
+          (path === '/reset' || path === '/admin/reset') &&
+          request.method === 'POST'
+        ) {
+          if (path === '/reset') {
+            const tokenHash = await hash(bearer(request)!);
+            if (
+              tokenHash !== state.adminTokenHash &&
+              !state.members.some((member) => member.tokenHash === tokenHash)
+            )
+              throw new ApiError(
+                401,
+                'Join the room before resetting estimates.',
+              );
+          } else {
+            await this.authenticate(request, state, true);
+          }
+          const input = object(await body(request), ['round']);
+          const round = integer(input.round, 'Estimation revision');
+          if (round > state.round)
+            throw new ApiError(
+              409,
+              'The estimation changed. Please try again.',
+            );
+          // Retrying a completed reset must not clear votes from the next estimation.
+          if (round === state.round) {
+            this.reset(state);
+            await this.commit(state);
+          }
+          return json(this.snapshot(state));
+        }
         if (path === '/leave' && request.method === 'POST') {
           const member = (await this.authenticate(request, state))!;
           object(await body(request), []);
@@ -306,20 +337,6 @@ export class RoomObject extends DurableObject<Env> {
               state.title = title;
               state.deck = choices;
               if (changed) this.reset(state);
-              await this.commit(state);
-            }
-          } else if (path === '/admin/reset') {
-            const input = object(await body(request), ['round']);
-            const round = integer(input.round, 'Estimation revision');
-            if (round !== state.round) {
-              // Retrying the same reset is harmless. Future rounds are never accepted.
-              if (round > state.round)
-                throw new ApiError(
-                  409,
-                  'The estimation changed. Please try again.',
-                );
-            } else {
-              this.reset(state);
               await this.commit(state);
             }
           } else throw new ApiError(404, 'Action not found.');

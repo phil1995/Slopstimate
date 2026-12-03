@@ -275,20 +275,36 @@ export class RoomController {
     });
     return result ?? false;
   }
-  async admin(
-    action: 'reset' | 'settings',
-    settings?: { title: string; deck: string[] },
-  ): Promise<boolean> {
+  async reset() {
+    if (
+      !this.room ||
+      (!this.memberId && !this.isAdmin) ||
+      this.connection !== 'connected'
+    )
+      return;
+    const round = this.room.round;
+    const saved = readIdentity(this.id);
+    await this.action(async () => {
+      this.apply(
+        await api<RoomSnapshot>(
+          `${this.path}/reset`,
+          { round },
+          this.isAdmin ? saved.adminToken : saved.memberToken,
+        ),
+      );
+    });
+  }
+  async saveSettings(settings: {
+    title: string;
+    deck: string[];
+  }): Promise<boolean> {
     if (!this.room || !this.isAdmin || this.connection !== 'connected')
       return false;
-    const data =
-      action === 'settings'
-        ? { ...settings, version: this.room.version }
-        : { round: this.room.round };
+    const data = { ...settings, version: this.room.version };
     const result = await this.action(async () => {
       this.apply(
         await api<RoomSnapshot>(
-          `${this.path}/admin/${action}`,
+          `${this.path}/admin/settings`,
           data,
           readIdentity(this.id).adminToken,
         ),

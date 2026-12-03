@@ -59,7 +59,7 @@
     try {
       const nextTitle = validateText(title, 'Title', 80, 'Planning Poker');
       const nextDeck = validateDeck(choices.split(/\r?\n/));
-      if (await c.admin('settings', { title: nextTitle, deck: nextDeck }))
+      if (await c.saveSettings({ title: nextTitle, deck: nextDeck }))
         settingsOpen = false;
     } catch (error) {
       settingsError =
@@ -254,7 +254,9 @@
                 </form>
               {/if}
             </div>
-            {#if !c.room.revealed || c.isAdmin}<div class="round-footer">
+            {#if !c.room.revealed || c.isAdmin || c.memberId}<div
+                class="round-footer"
+              >
                 <div class="round-actions">
                   {#if !c.room.revealed}<button
                       class="button primary"
@@ -262,10 +264,10 @@
                       onclick={() => c.reveal()}
                       ><Icon name="eye" size={18} />Reveal estimates</button
                     >{/if}
-                  {#if c.isAdmin}<button
+                  {#if c.isAdmin || c.memberId}<button
                       class="button secondary"
                       disabled={!ready}
-                      onclick={() => c.admin('reset')}
+                      onclick={() => c.reset()}
                       ><Icon name="reset" size={18} />Reset estimation</button
                     >{/if}
                 </div>

@@ -28,6 +28,36 @@ describe('authorization and input defenses', () => {
     expect((await h.snapshot(path, adminToken)).round).toBe(1);
     expect((await h.snapshot(path, adminToken)).revealed).toBe(false);
   });
+  it('lets joined participants reset, rejects strangers and revoked members, and preserves newer votes on retry', async () => {
+    const { path, adminToken } = await h.room();
+    const member = await h.join(path);
+    await h.request(
+      `${path}/vote`,
+      { vote: '5', round: 1 },
+      member.memberToken,
+    );
+    await h.request(`${path}/reveal`, { round: 1 }, adminToken);
+    const reset = (token?: string, round = 1) =>
+      h.request(`${path}/reset`, { round }, token);
+    expect((await reset()).status).toBe(401);
+    expect((await reset('f'.repeat(64))).status).toBe(401);
+    expect((await reset(member.memberToken)).status).toBe(200);
+    expect(await h.snapshot(path, adminToken)).toMatchObject({
+      revealed: false,
+      round: 2,
+      members: [{ voted: false }],
+    });
+    await h.request(
+      `${path}/vote`,
+      { vote: '3', round: 2 },
+      member.memberToken,
+    );
+    expect((await reset(member.memberToken)).status).toBe(200);
+    expect((await h.snapshot(path, adminToken)).members[0].voted).toBe(true);
+    await h.request(`${path}/leave`, {}, member.memberToken);
+    expect((await reset(member.memberToken, 2)).status).toBe(401);
+    expect((await reset(adminToken, 2)).status).toBe(200);
+  });
   it('allows every joined member to reveal through either route and denies strangers or revoked identities', async () => {
     const { path, adminToken } = await h.room();
     const member = await h.join(path, 'Participant');
