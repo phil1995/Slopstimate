@@ -3,6 +3,7 @@
   import Brand from './Brand.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
+  import VoteChart from './VoteChart.svelte';
   import { RoomController } from './room.svelte';
   import { summarizeEstimates } from './estimates';
   import { DEFAULT_DECK, FIBONACCI, TSHIRT } from '../shared/protocol';
@@ -366,13 +367,7 @@
               </div>
               <div class="vote-summary">
                 <h3>Vote summary</h3>
-                <ul aria-label="Vote counts">
-                  {#each summary.votes as result (result.vote)}
-                    <li>{result.label}</li>
-                  {:else}
-                    <li class="empty-summary">No votes yet.</li>
-                  {/each}
-                </ul>
+                <VoteChart deck={c.room.deck} votes={summary.votes} />
               </div>
             </section>
           {/if}

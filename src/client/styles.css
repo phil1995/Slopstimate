@@ -483,28 +483,76 @@ p {
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
-.vote-summary ul {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 0;
-  margin: 14px 0 0;
+.vote-chart {
+  --plot-height: 132px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
 }
-.vote-summary li {
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: var(--purple-light);
-  color: var(--purple);
-  font-size: 12px;
-  font-weight: 550;
+.vote-chart-grid {
+  display: flex;
+  gap: 6px;
+}
+.vote-chart-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  padding-top: 17px;
+}
+.vote-chart-ticks {
+  display: flex;
+  flex: 0 0 19px;
+  flex-direction: column;
+  justify-content: space-between;
+  height: var(--plot-height);
+  margin-top: 17px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.vote-chart-ticks span {
+  line-height: 0;
+}
+.vote-chart-columns {
+  display: flex;
+}
+.vote-chart-column {
+  flex: 1 1 0;
+  min-width: 23px;
+  text-align: center;
+}
+.vote-chart-columns.long-labels .vote-chart-column {
+  min-width: 66px;
+}
+.vote-chart-column svg {
+  display: block;
+  height: var(--plot-height);
+  overflow: visible;
+}
+.vote-chart-column line {
+  stroke: var(--line);
+}
+.vote-chart-column rect {
+  fill: var(--purple);
+}
+.vote-chart-column text {
+  fill: var(--ink);
+  font-weight: 650;
+}
+.vote-chart-category {
+  display: block;
+  margin-top: 6px;
+}
+.vote-chart-columns.long-labels .vote-chart-category {
   overflow-wrap: anywhere;
 }
-.vote-summary li.empty-summary {
-  padding: 0;
-  background: transparent;
+.vote-chart-x-label {
+  margin: 8px 0 0 25px;
+  text-align: center;
+}
+.vote-summary .empty-summary {
+  margin-top: 12px;
   color: var(--muted);
-  font-weight: 400;
+  font-size: 12px;
 }
 .panel {
   background: white;
@@ -1011,6 +1059,9 @@ dialog .danger-zone p {
 @media (max-width: 420px) {
   .site-shell {
     padding: 0 16px;
+  }
+  .average-panel {
+    padding: 18px;
   }
   .room-toolbar {
     gap: 12px;
