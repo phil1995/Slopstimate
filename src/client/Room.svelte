@@ -5,7 +5,11 @@
   import Modal from './Modal.svelte';
   import VoteChart from './VoteChart.svelte';
   import { RoomController } from './room.svelte';
-  import { summarizeEstimates } from './estimates';
+  import {
+    formatAverage,
+    formatEstimate,
+    summarizeEstimates,
+  } from './estimates';
   import { DEFAULT_DECK, FIBONACCI, TSHIRT } from '../shared/protocol';
   import type { PublicMember } from '../shared/protocol';
   import {
@@ -227,17 +231,19 @@
                 aria-label="Choose your estimate"
               >
                 {#each c.room.deck as vote (vote)}
+                  {@const displayVote = formatEstimate(vote)}
                   <button
                     class="vote-card"
                     class:selected={!c.room.revealed && c.selected === vote}
-                    class:long-option={vote.length > 3}
+                    class:long-option={displayVote.length > 3}
                     aria-label={vote === '?'
                       ? 'Skip this estimate (?)'
-                      : `Vote ${vote}`}
-                    title={vote === '?' ? 'Skip this estimate' : vote}
+                      : `Vote ${displayVote}`}
+                    title={vote === '?' ? 'Skip this estimate' : displayVote}
                     aria-pressed={!c.room.revealed && c.selected === vote}
                     disabled={!ready || !c.hasMembership || c.room.revealed}
-                    onclick={() => c.vote(vote)}><strong>{vote}</strong></button
+                    onclick={() => c.vote(vote)}
+                    ><strong>{displayVote}</strong></button
                   >
                 {/each}
               </div>
@@ -314,16 +320,18 @@
             </div>
             <ul class="roster" aria-label="Participants and estimates">
               {#each members as member (member.id)}
+                {@const displayVote =
+                  member.vote == null ? null : formatEstimate(member.vote)}
                 <li class="member-row">
                   <span class="member-name">{member.name}</span>
                   <div class="member-actions">
                     {#if c.room.revealed}<span
                         class="revealed-vote"
-                        aria-label={`${member.name}: ${member.vote === '?' ? 'skipped' : (member.vote ?? 'no estimate')}`}
+                        aria-label={`${member.name}: ${member.vote === '?' ? 'skipped' : (displayVote ?? 'no estimate')}`}
                         title={member.vote === '?'
                           ? 'Skipped'
-                          : (member.vote ?? 'No estimate')}
-                        >{member.vote ?? '—'}</span
+                          : (displayVote ?? 'No estimate')}
+                        >{displayVote ?? '—'}</span
                       >
                     {:else if member.voted}<span
                         class="member-voted"
@@ -358,11 +366,7 @@
             >
               <h2 id="average-title">Average estimate</h2>
               <p class="average-value">
-                {summary.mean === null
-                  ? '—'
-                  : summary.mean.toLocaleString(undefined, {
-                      maximumFractionDigits: 2,
-                    })}
+                {summary.mean === null ? '—' : formatAverage(summary.mean)}
               </p>
               <div class="disagreement-row">
                 <h3>Disagreement</h3>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatEstimate, formatVoteCount } from './estimates';
   let {
     deck,
     votes,
@@ -13,6 +14,7 @@
   const choices = $derived(
     [...new Set([...deck, ...counts.keys()])].map((vote) => ({
       vote,
+      label: vote === '?' ? 'Skip' : formatEstimate(vote),
       count: counts.get(vote) ?? 0,
     })),
   );
@@ -42,15 +44,15 @@
     <div class="vote-chart-grid" aria-hidden="true">
       <div class="vote-chart-ticks">
         {#each ticks as tick (tick)}
-          <span>{tick}</span>
+          <span>{formatVoteCount(tick)}</span>
         {/each}
       </div>
       <div class="vote-chart-scroll">
         <div
           class="vote-chart-columns"
-          class:long-labels={choices.some(({ vote }) => vote.length > 4)}
+          class:long-labels={choices.some(({ label }) => label.length > 4)}
         >
-          {#each choices as { vote, count } (vote)}
+          {#each choices as { vote, label, count } (vote)}
             {@const height = (count / ceiling) * 100}
             <div class="vote-chart-column">
               <svg width="100%" aria-hidden="true">
@@ -74,9 +76,7 @@
                   >
                 {/if}
               </svg>
-              <span class="vote-chart-category"
-                >{vote === '?' ? 'Skip' : vote}</span
-              >
+              <span class="vote-chart-category">{label}</span>
             </div>
           {/each}
         </div>

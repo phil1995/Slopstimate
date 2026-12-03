@@ -13,6 +13,26 @@ function numericEstimate(vote: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
+const pointFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 16,
+});
+const averageFormat = new Intl.NumberFormat(undefined, {
+  maximumFractionDigits: 2,
+});
+const countFormat = new Intl.NumberFormat();
+
+export function formatEstimate(vote: string): string {
+  const value = numericEstimate(vote);
+  return value === null || Math.abs(value) > Number.MAX_SAFE_INTEGER
+    ? vote
+    : pointFormat.format(value);
+}
+
+export const formatAverage = (value: number): string =>
+  averageFormat.format(value);
+export const formatVoteCount = (value: number): string =>
+  countFormat.format(value);
+
 export function summarizeEstimates(
   room: RoomSnapshot | null,
 ): EstimationSummary | null {
@@ -47,8 +67,8 @@ export function summarizeEstimates(
       if (!count) return [];
       const label =
         vote === '?'
-          ? `${count} skipped ${count === 1 ? 'vote' : 'votes'}`
-          : `${count} ${count === 1 ? 'vote' : 'votes'} for ${vote}${numericEstimate(vote) === null ? '' : ' points'}`;
+          ? `${formatVoteCount(count)} skipped ${count === 1 ? 'vote' : 'votes'}`
+          : `${formatVoteCount(count)} ${count === 1 ? 'vote' : 'votes'} for ${formatEstimate(vote)}${numericEstimate(vote) === null ? '' : ' points'}`;
       return [{ vote, count, label }];
     }),
   };
