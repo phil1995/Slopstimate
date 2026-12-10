@@ -174,3 +174,52 @@ describe('initial room identity resolution', () => {
     expect(controller.notFound).toBe(true);
   });
 });
+
+describe('agreement celebration', () => {
+  it('celebrates a live reveal once per round and skips revealed reconnect snapshots', async () => {
+    saveIdentity(id, { adminToken });
+    await controller.start();
+    const socket = Socket.instances[0];
+    const member = {
+      id: 'alice',
+      name: 'Alice',
+      connected: true,
+      voted: true,
+    };
+    const members = [member, { ...member, id: 'bob', name: 'Bob' }];
+    const round = { ...controller.room!, members };
+    const revealed = {
+      ...round,
+      revealed: true,
+      version: 2,
+      members: members.map((member) => ({ ...member, vote: '3' })),
+    };
+
+    socket.receive({ type: 'authenticated', memberId: null, isAdmin: true });
+    socket.receive({ type: 'snapshot', version: 1, room: round });
+    expect(controller.celebrationRound).toBeNull();
+    socket.receive({ type: 'snapshot', version: 2, room: revealed });
+    expect(controller.celebrationRound).toBe(1);
+    socket.receive({ type: 'snapshot', version: 2, room: revealed });
+    expect(controller.celebrationRound).toBe(1);
+
+    const next = { ...round, round: 2, version: 3 };
+    socket.receive({ type: 'snapshot', version: 3, room: next });
+    expect(controller.celebrationRound).toBeNull();
+    socket.end(1006);
+    vi.advanceTimersByTime(1500);
+    const reconnected = Socket.instances[1];
+    reconnected.receive({
+      type: 'authenticated',
+      memberId: null,
+      isAdmin: true,
+    });
+    reconnected.receive({
+      type: 'snapshot',
+      version: 4,
+      room: { ...revealed, round: 2, version: 4 },
+    });
+    expect(controller.room?.revealed).toBe(true);
+    expect(controller.celebrationRound).toBeNull();
+  });
+});

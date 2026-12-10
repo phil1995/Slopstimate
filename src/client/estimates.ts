@@ -33,6 +33,20 @@ export const formatAverage = (value: number): string =>
 export const formatVoteCount = (value: number): string =>
   countFormat.format(value);
 
+export function hasFullAgreement(room: RoomSnapshot): boolean {
+  if (!room.revealed) return false;
+  const participants = room.members.filter(
+    (member) => member.connected || member.voted,
+  );
+  const vote = participants[0]?.vote;
+  return (
+    participants.length >= 2 &&
+    typeof vote === 'string' &&
+    vote !== '?' &&
+    participants.every((member) => member.vote === vote)
+  );
+}
+
 export function summarizeEstimates(
   room: RoomSnapshot | null,
 ): EstimationSummary | null {

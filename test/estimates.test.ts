@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeEstimates } from '../src/client/estimates';
+import { hasFullAgreement, summarizeEstimates } from '../src/client/estimates';
 import type { RoomSnapshot } from '../src/shared/protocol';
 
 function snapshot(
@@ -22,6 +22,25 @@ function snapshot(
     })),
   };
 }
+
+describe('full agreement', () => {
+  it('accepts matching numeric and custom estimates, including offline votes', () => {
+    expect(hasFullAgreement(snapshot(['0', '0']))).toBe(true);
+    expect(hasFullAgreement(snapshot(['M', 'M']))).toBe(true);
+  });
+
+  it('ignores offline members without a vote and requires active members to agree', () => {
+    expect(hasFullAgreement(snapshot(['3', null, '3']))).toBe(true);
+    expect(hasFullAgreement(snapshot(['3', '3', null]))).toBe(false);
+  });
+
+  it('excludes hidden votes, single votes, skips and mismatched choices', () => {
+    expect(hasFullAgreement(snapshot(['3', '3'], false))).toBe(false);
+    for (const votes of [[], ['3'], ['?', '?'], ['3', '3', '?'], ['3', '5']]) {
+      expect(hasFullAgreement(snapshot(votes))).toBe(false);
+    }
+  });
+});
 
 describe('revealed estimation summary', () => {
   it('does not expose an average before reveal or before loading', () => {

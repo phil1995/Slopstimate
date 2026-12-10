@@ -2,6 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import Appearance from './Appearance.svelte';
   import Brand from './Brand.svelte';
+  import Confetti from './Confetti.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
   import VoteChart from './VoteChart.svelte';
@@ -399,6 +400,9 @@
     </div>
   </footer>
 </div>
+{#if c.celebrationRound !== null && !c.notFound}
+  {#key c.celebrationRound}<Confetti />{/key}
+{/if}
 <Modal
   open={shareOpen}
   title="Invite your team"

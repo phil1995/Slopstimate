@@ -5,6 +5,7 @@ import type {
   ServerEvent,
 } from '../shared/protocol';
 import { api, HttpError } from './api';
+import { hasFullAgreement } from './estimates';
 import { identityKey, readIdentity, saveIdentity } from './storage';
 
 export class RoomController {
@@ -21,6 +22,7 @@ export class RoomController {
   hasMembership = $state(false);
   name = $state('');
   selected = $state<string | null>(null);
+  celebrationRound = $state<number | null>(null);
   busy = $state(false);
   private ws: WebSocket | null = null;
   private retry: ReturnType<typeof setTimeout> | undefined;
@@ -33,9 +35,20 @@ export class RoomController {
   private get path() {
     return `/api/rooms/${this.id}`;
   }
-  private apply(room: RoomSnapshot) {
+  private apply(room: RoomSnapshot, liveReveal = false) {
     if (this.room && room.version < this.room.version) return;
-    if (this.room && room.round !== this.room.round) this.selected = null;
+    if (this.room && room.round !== this.room.round) {
+      this.selected = null;
+      this.celebrationRound = null;
+    }
+    if (
+      liveReveal &&
+      this.room?.round === room.round &&
+      !this.room.revealed &&
+      hasFullAgreement(room)
+    ) {
+      this.celebrationRound = room.round;
+    }
     this.room = room;
   }
   async start() {
@@ -112,6 +125,7 @@ export class RoomController {
     url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(url);
     this.ws = ws;
+    let receivedSnapshot = false;
     ws.onopen = () => {
       if (ws !== this.ws) return;
       ws.send(
@@ -156,8 +170,11 @@ export class RoomController {
           }
           if (ws.readyState === WebSocket.OPEN) ws.send('ping');
         }, 25_000);
-      } else if (event.type === 'snapshot') this.apply(event.room);
-      else if (event.type === 'room_deleted') {
+      } else if (event.type === 'snapshot') {
+        // The first snapshot may be catching up after joining or reconnecting.
+        this.apply(event.room, receivedSnapshot);
+        receivedSnapshot = true;
+      } else if (event.type === 'room_deleted') {
         this.notFound = true;
         this.resolvingIdentity = false;
         this.disconnect();
@@ -270,6 +287,7 @@ export class RoomController {
           { round },
           this.hasMembership ? saved.memberToken : saved.adminToken,
         ),
+        true,
       );
       return true;
     });
