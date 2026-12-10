@@ -2,6 +2,7 @@
   let { name, size = 20 }: { name: string; size?: number } = $props();
   const paths: Record<string, string> = {
     moon: 'M20.9 13.4A9 9 0 0 1 10.6 3.1a9 9 0 1 0 10.3 10.3Z',
+    'chevron-down': 'm6 9 6 6 6-6',
     arrow: 'M5 12h14m-6-6 6 6-6 6',
     link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
     check: 'm5 12 4 4L19 6',

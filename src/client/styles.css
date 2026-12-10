@@ -369,19 +369,26 @@ p {
   justify-content: flex-end;
 }
 .appearance-control {
+  --icon-inset: 9px;
   position: relative;
   color: var(--muted);
 }
 .appearance-control > svg {
   position: absolute;
   top: 50%;
-  left: 9px;
   transform: translateY(-50%);
   pointer-events: none;
 }
+.appearance-control > svg:first-child {
+  inset-inline-start: var(--icon-inset);
+}
+.appearance-control > svg:last-child {
+  inset-inline-end: var(--icon-inset);
+}
 .appearance-control select {
+  appearance: none;
   min-height: 36px;
-  padding: 0 5px 0 29px;
+  padding: 0 calc(var(--icon-inset) + 20px);
   border: 1px solid var(--button-border);
   border-radius: 8px;
   background-color: var(--surface);

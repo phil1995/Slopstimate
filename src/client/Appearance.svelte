@@ -62,4 +62,5 @@
     <option value="light">Light</option>
     <option value="dark">Dark</option>
   </select>
+  <Icon name="chevron-down" size={15} />
 </div>
