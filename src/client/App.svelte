@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Appearance from './Appearance.svelte';
   import Brand from './Brand.svelte';
   import Icon from './Icon.svelte';
   import Room from './Room.svelte';
@@ -115,9 +116,11 @@
       </main>
     {/if}
     <footer class="site-footer">
-      <span>A small tool for shared understanding.</span><span
-        >Open source. Yours to host.</span
-      >
+      <span>A small tool for shared understanding.</span>
+      <div class="footer-actions">
+        <span>Open source. Yours to host.</span>
+        <Appearance />
+      </div>
     </footer>
   </div>
 {/if}

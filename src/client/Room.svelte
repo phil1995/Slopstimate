@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import Appearance from './Appearance.svelte';
   import Brand from './Brand.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
@@ -389,9 +390,13 @@
     </main>
   {/if}
   <footer class="site-footer">
-    <span>Slopstimate</span><a href="/" class="quiet-link"
-      >Start a new room <Icon name="arrow" size={15} /></a
-    >
+    <span>Slopstimate</span>
+    <div class="footer-actions">
+      <a href="/" class="quiet-link">
+        Start a new room <Icon name="arrow" size={15} />
+      </a>
+      <Appearance />
+    </div>
   </footer>
 </div>
 <Modal
