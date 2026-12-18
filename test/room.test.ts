@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { RoomController } from '../src/client/room.svelte';
 import { Harness, assertPrivate } from './harness';
 const h = new Harness();
 beforeAll(() => h.start());
@@ -69,6 +70,48 @@ describe('durable room lifecycle', () => {
     expect(resumed.room.members).toHaveLength(1);
     expect(resumed.room.members[0].name).toBe('Alexander');
     assertPrivate(resumed.room);
+  });
+  it('keeps voting interactive and saves the latest tap before revealing', async ({
+    onTestFinished,
+  }) => {
+    const { roomId, path, adminToken } = await h.room();
+    const { memberId, memberToken, room } = await h.join(path);
+    const controller = new RoomController(roomId);
+    controller.room = room;
+    controller.memberId = memberId;
+    controller.hasMembership = true;
+    controller.connection = 'connected';
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    vi.stubGlobal('localStorage', {
+      getItem: () => JSON.stringify({ memberToken }),
+    });
+    const requests = vi.fn((url: string, init: RequestInit) =>
+      h.mf.dispatchFetch(`https://poker.test${url}`, {
+        method: init.method,
+        headers: {
+          ...Object.fromEntries(new Headers(init.headers)),
+          Origin: 'https://poker.test',
+        },
+        body: String(init.body),
+      }),
+    );
+    vi.stubGlobal('fetch', requests);
+
+    const first = controller.vote('3');
+    expect(controller.selected).toBe('3');
+    expect(controller.busy).toBe(false);
+    const middle = controller.vote('?');
+    const last = controller.vote('0');
+    expect(controller.selected).toBe('0');
+    expect(controller.busy).toBe(false);
+    const reveal = controller.reveal();
+    expect(requests).toHaveBeenCalledTimes(1);
+    await Promise.all([first, middle, last, reveal]);
+
+    expect(requests).toHaveBeenCalledTimes(3);
+    expect((await h.snapshot(path, adminToken)).members[0].vote).toBe('0');
   });
   it('replaces private votes, reveals, locks, resets idempotently and rejects old votes', async () => {
     const { path, adminToken } = await h.room();

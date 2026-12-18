@@ -8,6 +8,11 @@ import { api, HttpError } from './api';
 import { hasFullAgreement } from './estimates';
 import { identityKey, readIdentity, saveIdentity } from './storage';
 
+interface Ballot {
+  selected: string | null;
+  saving?: Promise<boolean>;
+}
+
 export class RoomController {
   room = $state<RoomSnapshot | null>(null);
   loading = $state(true);
@@ -21,7 +26,7 @@ export class RoomController {
   memberId = $state<string | null>(null);
   hasMembership = $state(false);
   name = $state('');
-  selected = $state<string | null>(null);
+  private ballot = $state<Ballot>({ selected: null });
   celebrationRound = $state<number | null>(null);
   busy = $state(false);
   private ws: WebSocket | null = null;
@@ -32,15 +37,17 @@ export class RoomController {
   private failures = 0;
   private lastPong = 0;
   constructor(public readonly id: string) {}
+  get selected() {
+    return this.ballot.selected;
+  }
   private get path() {
     return `/api/rooms/${this.id}`;
   }
   private apply(room: RoomSnapshot, liveReveal = false) {
     if (this.room && room.version < this.room.version) return;
-    if (this.room && room.round !== this.room.round) {
-      this.selected = null;
-      this.celebrationRound = null;
-    }
+    const newRound = room.round !== this.room?.round;
+    if (newRound) this.celebrationRound = null;
+    if (newRound || room.revealed) this.ballot = { selected: null };
     if (
       liveReveal &&
       this.room?.round === room.round &&
@@ -91,7 +98,7 @@ export class RoomController {
     this.hasMembership = !!saved.memberToken;
     this.memberId = null;
     this.isAdmin = false;
-    this.selected = null;
+    this.ballot = { selected: null };
     this.connect();
   };
   private disconnect() {
@@ -151,6 +158,7 @@ export class RoomController {
       }
       if (event.type === 'authenticated') {
         clearTimeout(this.handshake);
+        if (this.memberId !== event.memberId) this.ballot = { selected: null };
         this.memberId = event.memberId;
         this.isAdmin = event.isAdmin;
         this.hasMembership = !!event.memberId;
@@ -182,7 +190,7 @@ export class RoomController {
         saveIdentity(this.id, { memberToken: undefined });
         this.hasMembership = false;
         this.memberId = null;
-        this.selected = null;
+        this.ballot = { selected: null };
         this.error = 'Your membership was removed. You can join again.';
         this.connect();
       } else if (event.type === 'error') this.error = event.message;
@@ -198,6 +206,7 @@ export class RoomController {
       }
       if (event.code === 4401) {
         saveIdentity(this.id, { memberToken: undefined });
+        this.ballot = { selected: null };
         this.memberId = null;
         this.hasMembership = false;
         // Keep the independent admin secret when a membership was revoked.
@@ -229,6 +238,8 @@ export class RoomController {
     this.busy = true;
     this.error = '';
     try {
+      // Finish the latest choice before a reveal or another room mutation.
+      if (this.ballot.saving && !(await this.ballot.saving)) return;
       return await run();
     } catch (error) {
       this.handleError(error);
@@ -258,18 +269,50 @@ export class RoomController {
     return result ?? false;
   }
   async vote(vote: string) {
-    const round = this.room?.round;
-    if (!round || !this.memberId || this.connection !== 'connected') return;
-    await this.action(async () => {
-      const room = await api<RoomSnapshot>(
-        `${this.path}/vote`,
-        { vote, round },
-        readIdentity(this.id).memberToken,
-      );
-      this.apply(room);
-      if (this.room?.round === round && !this.room.revealed)
-        this.selected = vote;
+    if (
+      this.busy ||
+      !this.room ||
+      this.room.revealed ||
+      !this.memberId ||
+      this.connection !== 'connected'
+    )
+      return;
+    const ballot = this.ballot;
+    const previous = ballot.selected;
+    ballot.selected = vote;
+    this.error = '';
+    ballot.saving ??= this.saveVotes(this.room.round, previous).finally(() => {
+      ballot.saving = undefined;
     });
+    await ballot.saving;
+  }
+  private async saveVotes(round: number, confirmed: string | null) {
+    const ballot = this.ballot;
+    const token = readIdentity(this.id).memberToken;
+    const isCurrent = () =>
+      this.ballot === ballot && !this.stopped && !this.notFound;
+    // Send one request at a time, skipping superseded taps between saves.
+    while (ballot.selected !== null) {
+      const vote = ballot.selected;
+      try {
+        const room = await api<RoomSnapshot>(
+          `${this.path}/vote`,
+          { vote, round },
+          token,
+        );
+        if (!isCurrent()) return false;
+        this.apply(room);
+        if (ballot.selected === vote) return true;
+        confirmed = vote;
+      } catch (error) {
+        if (!isCurrent()) return false;
+        if (ballot.selected !== vote && !(error instanceof HttpError)) continue;
+        ballot.selected = confirmed;
+        this.handleError(error);
+        return false;
+      }
+    }
+    return false;
   }
   async reveal(): Promise<boolean> {
     if (
@@ -353,7 +396,7 @@ export class RoomController {
       this.hasMembership = false;
       this.memberId = null;
       this.name = '';
-      this.selected = null;
+      this.ballot = { selected: null };
       this.connect();
       return true;
     });

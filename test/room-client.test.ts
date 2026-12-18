@@ -175,6 +175,60 @@ describe('initial room identity resolution', () => {
   });
 });
 
+describe('saving a vote', () => {
+  beforeEach(async () => {
+    saveIdentity(id, { memberToken });
+    await controller.start();
+    Socket.instances[0].receive({
+      type: 'authenticated',
+      memberId: 'member',
+      isAdmin: false,
+    });
+    vi.mocked(fetch).mockClear();
+  });
+
+  it('restores the last confirmed choice and stops a waiting reveal if saving fails', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json(controller.room))
+      .mockRejectedValueOnce(new Error('Offline'));
+    const first = controller.vote('3');
+    const last = controller.vote('0');
+    const reveal = controller.reveal();
+    await Promise.all([first, last]);
+    expect(await reveal).toBe(false);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(controller.selected).toBe('3');
+    expect(controller.error).toContain('Could not reach');
+    expect(controller.busy).toBe(false);
+  });
+
+  it('still sends a newer tap when the previous request fails in transit', async () => {
+    vi.mocked(fetch)
+      .mockRejectedValueOnce(new Error('Network interrupted'))
+      .mockResolvedValueOnce(Response.json(controller.room));
+    await Promise.all([controller.vote('3'), controller.vote('?')]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(controller.selected).toBe('?');
+    expect(controller.error).toBe('');
+  });
+
+  it('discards queued taps and late responses when the round changes', async () => {
+    const room = controller.room!;
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(room));
+    const first = controller.vote('3');
+    const last = controller.vote('0');
+    Socket.instances[0].receive({
+      type: 'snapshot',
+      version: 2,
+      room: { ...room, round: 2, version: 2 },
+    });
+    await Promise.all([first, last]);
+    expect(controller.selected).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(controller.room?.round).toBe(2);
+  });
+});
+
 describe('agreement celebration', () => {
   it('celebrates a live reveal once per round and skips revealed reconnect snapshots', async () => {
     saveIdentity(id, { adminToken });
